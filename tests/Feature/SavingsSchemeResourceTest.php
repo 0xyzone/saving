@@ -79,29 +79,48 @@ class SavingsSchemeResourceTest extends TestCase
         $component = Livewire::test(ManageSavingsScheme::class, ['record' => $scheme]);
         $component->assertSuccessful();
 
-        // Settle Period 1 (Seat #1 - Organizer automatically without needing seat dropdown)
+        // Assign Period 1 recipient (Seat #1 - Organizer): stays in_progress until payout/installments settle
         $component->callAction('declare_winner', [
-            'payout_notes' => 'Period 1 organizer payout settled',
+            'notes' => 'Period 1 organizer recipient confirmed',
         ]);
 
         $scheme->refresh();
         $period1 = $scheme->periods()->where('period_number', 1)->first();
-        $this->assertEquals('completed', $period1->status);
+        $this->assertEquals('in_progress', $period1->status);
         $this->assertEquals(40000.00, $period1->net_payout_amount); // 5 * 10k - 10k (own seat) - 0 = 40,000
+        $this->assertEquals(1, $scheme->current_period);
+
+        // Settling full payout via the Livewire action completes Period 1 and advances to Period 2
+        $component->callAction('settle_winner_payout', [
+            'scheme_period_ids' => [$period1->id],
+            'amount' => 40000.00,
+            'payout_method' => 'Cash',
+        ]);
+        $scheme->refresh();
+        $this->assertEquals('completed', $period1->fresh()->status);
         $this->assertEquals(2, $scheme->current_period);
 
-        // Period 2 is now active: declare winner for Period 2 choosing Seat #2
+        // Period 2 is now active: assign recipient for Period 2 choosing Seat #2
         $seat2 = $scheme->seats()->where('seat_number', 2)->first();
         $component->callAction('declare_winner', [
             'winning_seat_id' => $seat2->id,
-            'payout_notes' => 'Period 2 winner declared',
+            'notes' => 'Period 2 recipient assigned',
         ]);
 
         $scheme->refresh();
         $period2 = $scheme->periods()->where('period_number', 2)->first();
-        $this->assertEquals('completed', $period2->status);
+        $this->assertEquals('in_progress', $period2->status);
         // Period 2 payout: 5 * 10,000 = 50,000 gross. Minus seat 2 (10,000). Minus khaja kharcha (1,000) = 39,000.
         $this->assertEquals(39000.00, $period2->net_payout_amount);
+        $this->assertEquals(2, $scheme->current_period);
+
+        $component->callAction('settle_winner_payout', [
+            'scheme_period_ids' => [$period2->id],
+            'amount' => 39000.00,
+            'payout_method' => 'Cash',
+        ]);
+        $scheme->refresh();
+        $this->assertEquals('completed', $period2->fresh()->status);
         $this->assertEquals(3, $scheme->current_period);
 
         // Period 3 is now active: assert that Seat #2 is NO LONGER available in the declare_winner dropdown

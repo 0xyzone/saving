@@ -240,10 +240,18 @@ class ManageSavingsScheme extends Page
                     : 'heroicon-m-check-circle'
                 )
                 ->color(fn () => $this->record->current_period === 1 ? 'success' : 'warning')
-                ->visible(fn () => SavingsSchemeResource::canShield('DeclareWinner')
-                    && $this->record->status !== 'completed'
-                    && $this->record->current_period <= $this->record->total_periods
-                )
+                ->visible(function (): bool {
+                    if (! SavingsSchemeResource::canShield('DeclareWinner')
+                        || $this->record->status === 'completed'
+                        || $this->record->current_period > $this->record->total_periods) {
+                        return false;
+                    }
+
+                    $currentPeriod = $this->record->periods->firstWhere('period_number', $this->record->current_period)
+                        ?? $this->record->periods()->where('period_number', $this->record->current_period)->first();
+
+                    return $currentPeriod !== null && $currentPeriod->winning_seat_id === null;
+                })
                 ->modalHeading(fn () => $this->record->current_period === 1
                     ? 'Confirm Period #1 Recipient (Organizer)'
                     : "Assign Recipient for Period #{$this->record->current_period}"
@@ -258,7 +266,7 @@ class ManageSavingsScheme extends Page
                 )
                 ->form([
                     Placeholder::make('organizer_info')
-                        ->label('Period #1 Winner')
+                        ->label('Period #1 Recipient')
                         ->content(function () {
                             $seat1 = $this->record->seats()->where('seat_number', 1)->with('user')->first();
                             $name = $seat1?->user?->name ?? ($this->record->organizer?->name ?? 'Organizer');
@@ -268,17 +276,17 @@ class ManageSavingsScheme extends Page
 
                             return new HtmlString("
                                 <div class='p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg text-sm text-slate-800 dark:text-slate-200 space-y-2'>
-                                    <div class='font-semibold text-amber-600 dark:text-amber-400 text-base flex items-center gap-1.5'>
-                                        <span>🏆</span> <span>Seat #1: {$name} (Organizer)</span>
+                                    <div class='font-semibold text-amber-600 dark:text-amber-400 text-base'>
+                                        Seat #1: {$name} (Organizer)
                                     </div>
                                     <div class='text-xs text-slate-500'>
-                                        As per scheme rules, the Organizer wins Round #1 in full with Rs. 0 Maslanda Deposit deducted.
+                                        As per scheme rules, the Organizer receives Round #1 in full with Rs. 0 Maslanda Deposit deducted.
                                     </div>
                                     <div class='mt-2 pt-2 border-t border-amber-500/20 grid grid-cols-2 gap-2 text-xs'>
                                         <div><span class='text-slate-500'>Gross Pool:</span> <strong class='text-slate-900 dark:text-white'>Rs. ".number_format($grossPool, 2)."</strong></div>
                                         <div><span class='text-slate-500'>Own Seat Dues:</span> <strong class='text-amber-600'>-Rs. ".number_format($winnerDues, 2)."</strong></div>
                                         <div><span class='text-slate-500'>Maslanda Deposit:</span> <strong class='text-slate-900 dark:text-white'>Rs. 0.00</strong></div>
-                                        <div><span class='text-slate-500 font-bold'>Calculated Net Prize:</span> <strong class='text-emerald-600 dark:text-emerald-400 font-mono'>Rs. ".number_format($netPayout, 2).'</strong></div>
+                                        <div><span class='text-slate-500 font-bold'>Calculated Net Disbursement:</span> <strong class='text-emerald-600 dark:text-emerald-400 font-mono'>Rs. ".number_format($netPayout, 2).'</strong></div>
                                     </div>
                                 </div>
                             ');
@@ -296,12 +304,9 @@ class ManageSavingsScheme extends Page
 
                             return new HtmlString("
                                 <div class='p-3 bg-purple-500/10 border border-purple-500/20 rounded-lg text-sm text-purple-700 dark:text-purple-300 flex items-center justify-between'>
-                                    <div class='flex items-center gap-2'>
-                                        <span class='text-lg'>🔖</span>
-                                        <div>
-                                            <div class='font-bold'>Reserved: Seat #{$res->seat?->seat_number} — {$res->user?->name}</div>
-                                            <div class='text-xs opacity-80'>Reason: ".e($res->reason ?: 'No reason stated')."</div>
-                                        </div>
+                                    <div>
+                                        <div class='font-bold'>Reserved: Seat #{$res->seat?->seat_number} — {$res->user?->name}</div>
+                                        <div class='text-xs opacity-80'>Reason: ".e($res->reason ?: 'No reason stated')."</div>
                                     </div>
                                     <span class='text-xs font-semibold px-2 py-0.5 rounded bg-purple-500/20'>Approved</span>
                                 </div>
@@ -317,7 +322,7 @@ class ManageSavingsScheme extends Page
                         }),
 
                     Select::make('winning_seat_id')
-                        ->label('Select Winning Seat')
+                        ->label('Select Recipient Seat')
                         ->options(function () {
                             return $this->record->seats()
                                 ->whereNull('won_at_period')
@@ -338,7 +343,7 @@ class ManageSavingsScheme extends Page
                             $period = $this->record->periods()->where('period_number', $this->record->current_period)->first();
                             $res = $period?->approvedReservation;
                             if ($res) {
-                                return "★ Pre-selected from Approved Reservation: Seat #{$res->seat?->seat_number} ({$res->user?->name})";
+                                return "Pre-selected from Approved Reservation: Seat #{$res->seat?->seat_number} ({$res->user?->name})";
                             }
 
                             return null;
@@ -348,8 +353,8 @@ class ManageSavingsScheme extends Page
                         ->live(),
 
                     Textarea::make('notes')
-                        ->label('Declaration Notes')
-                        ->placeholder('Optional notes regarding winner selection (e.g. Unanimous choice, raffle, special reservation)')
+                        ->label('Assignment Notes')
+                        ->placeholder('Optional notes regarding recipient selection (e.g. Unanimous choice, turn selection, approved reservation)')
                         ->nullable(),
                 ])
                 ->action(function (array $data) {
@@ -367,16 +372,16 @@ class ManageSavingsScheme extends Page
                     );
 
                     Notification::make()
-                        ->title($isPeriodOne ? 'Period #1 Winner Confirmed (Organizer)' : "Winner Declared for Period #{$period->period_number}")
-                        ->body("Seat #{$seat->seat_number} ({$seat->user?->name}) has been declared as the winner! Net Prize: Rs. ".number_format((float) $period->fresh()->net_payout_amount, 2).'. Payout will auto-clear when installments are collected.')
+                        ->title($isPeriodOne ? 'Period #1 Recipient Confirmed (Organizer)' : "Recipient Assigned for Period #{$period->period_number}")
+                        ->body("Seat #{$seat->seat_number} ({$seat->user?->name}) has been assigned as the recipient! Net Disbursement: Rs. ".number_format((float) $period->fresh()->net_payout_amount, 2).'. Round will complete automatically once installments are settled.')
                         ->success()
                         ->send();
 
-                    $this->record->refresh();
+                    $this->refreshSchemeRecord();
 
-                    $nextPeriod = $this->record->periods()->where('period_number', $this->record->current_period)->first();
-                    if ($nextPeriod) {
-                        $this->selectedPeriodId = $nextPeriod->id;
+                    $activePeriod = $this->record->periods()->where('period_number', $this->record->current_period)->first();
+                    if ($activePeriod) {
+                        $this->selectedPeriodId = $activePeriod->id;
                     }
                 }),
 
@@ -384,11 +389,19 @@ class ManageSavingsScheme extends Page
                 ->label('Automated Turn Selection')
                 ->icon('heroicon-m-sparkles')
                 ->color('info')
-                ->visible(fn () => SavingsSchemeResource::canShield('DeclareWinner')
-                    && $this->record->current_period > 1
-                    && $this->record->status !== 'completed'
-                    && $this->record->current_period <= $this->record->total_periods
-                )
+                ->visible(function (): bool {
+                    if (! SavingsSchemeResource::canShield('DeclareWinner')
+                        || $this->record->current_period <= 1
+                        || $this->record->status === 'completed'
+                        || $this->record->current_period > $this->record->total_periods) {
+                        return false;
+                    }
+
+                    $currentPeriod = $this->record->periods->firstWhere('period_number', $this->record->current_period)
+                        ?? $this->record->periods()->where('period_number', $this->record->current_period)->first();
+
+                    return $currentPeriod !== null && $currentPeriod->winning_seat_id === null;
+                })
                 ->modalHeading(fn () => "Automated Turn Selection for Period #{$this->record->current_period}")
                 ->modalDescription('Run an automated turn selection among all remaining eligible seats to allocate the recipient for this round.')
                 ->modalSubmitActionLabel('Confirm Recipient')
@@ -435,16 +448,16 @@ class ManageSavingsScheme extends Page
                     );
 
                     Notification::make()
-                        ->title("🎉 Lucky Draw Winner Declared for Period #{$period->period_number}")
-                        ->body("Seat #{$seat->seat_number} ({$seat->user?->name}) won the raffle! Net Prize: Rs. ".number_format((float) $period->fresh()->net_payout_amount, 2).'. Payout will auto-clear when installments are collected.')
+                        ->title("Recipient Assigned for Period #{$period->period_number}")
+                        ->body("Seat #{$seat->seat_number} ({$seat->user?->name}) has been selected as recipient! Net Disbursement: Rs. ".number_format((float) $period->fresh()->net_payout_amount, 2).'. Round will complete automatically once installments are settled.')
                         ->success()
                         ->send();
 
-                    $this->record->refresh();
+                    $this->refreshSchemeRecord();
 
-                    $nextPeriod = $this->record->periods()->where('period_number', $this->record->current_period)->first();
-                    if ($nextPeriod) {
-                        $this->selectedPeriodId = $nextPeriod->id;
+                    $activePeriod = $this->record->periods()->where('period_number', $this->record->current_period)->first();
+                    if ($activePeriod) {
+                        $this->selectedPeriodId = $activePeriod->id;
                     }
                 }),
 
@@ -464,6 +477,7 @@ class ManageSavingsScheme extends Page
                             return $this->record->periods()
                                 ->where('period_number', '>', 1)
                                 ->where('status', '!=', 'completed')
+                                ->whereNull('winning_seat_id')
                                 ->get()
                                 ->mapWithKeys(fn (SchemePeriod $p) => [
                                     $p->id => "Round #{$p->period_number} — {$p->formatted_due_date_bs}".($p->approvedReservation ? " (Already Reserved: {$p->approvedReservation->user?->name})" : ''),
@@ -473,7 +487,7 @@ class ManageSavingsScheme extends Page
                         ->default(function () {
                             if ($this->selectedPeriodId > 0) {
                                 $selected = $this->record->periods()->find($this->selectedPeriodId);
-                                if ($selected && $selected->period_number > 1 && $selected->status !== 'completed') {
+                                if ($selected && $selected->period_number > 1 && $selected->status !== 'completed' && $selected->winning_seat_id === null) {
                                     return $selected->id;
                                 }
                             }
@@ -696,17 +710,17 @@ class ManageSavingsScheme extends Page
                 ->icon('heroicon-m-banknotes')
                 ->color('success')
                 ->visible(fn () => SavingsSchemeResource::canShield('DeclareWinner')
-                    && $this->record->periods()->where('status', 'completed')->where('payout_status', '!=', 'paid')->exists()
+                    && $this->record->periods()->whereNotNull('winning_seat_id')->where('payout_status', '!=', 'paid')->exists()
                 )
                 ->modalHeading('Settle Remaining Recipient Balances')
-                ->modalDescription('Select one or more completed rounds to settle remaining disbursement balances.')
+                ->modalDescription('Select one or more rounds with an assigned recipient to settle remaining disbursement balances.')
                 ->form([
                     Select::make('scheme_period_ids')
-                        ->label('Select Completed Round(s)')
+                        ->label('Select Round(s) with Pending Disbursement')
                         ->multiple()
                         ->options(function () {
                             return $this->record->periods()
-                                ->where('status', 'completed')
+                                ->whereNotNull('winning_seat_id')
                                 ->where('payout_status', '!=', 'paid')
                                 ->orderBy('period_number')
                                 ->get()
@@ -716,7 +730,7 @@ class ManageSavingsScheme extends Page
                                 ->toArray();
                         })
                         ->default(fn () => $this->record->periods()
-                            ->where('status', 'completed')
+                            ->whereNotNull('winning_seat_id')
                             ->where('payout_status', '!=', 'paid')
                             ->pluck('id')
                             ->toArray())
@@ -756,7 +770,7 @@ class ManageSavingsScheme extends Page
                         ->label('Settlement Amount (Rs.)')
                         ->numeric()
                         ->default(function () {
-                            $pending = $this->record->periods()->where('status', 'completed')->where('payout_status', '!=', 'paid')->get();
+                            $pending = $this->record->periods()->whereNotNull('winning_seat_id')->where('payout_status', '!=', 'paid')->get();
 
                             return $pending->count() === 1 ? $pending->first()->winner_balance_remaining : null;
                         })
@@ -1155,7 +1169,7 @@ class ManageSavingsScheme extends Page
     public function confirmDeclareWinner(): void
     {
         if (! SavingsSchemeResource::canShield('DeclareWinner')) {
-            Notification::make()->title('Unauthorized to declare winners.')->danger()->send();
+            Notification::make()->title('Unauthorized to assign recipients.')->danger()->send();
 
             return;
         }
@@ -1171,7 +1185,7 @@ class ManageSavingsScheme extends Page
             $seat = $this->record->seats()->where('seat_number', 1)->firstOrFail();
         } else {
             if (! $this->declaringWinnerSeatId) {
-                Notification::make()->title('Please select a winning seat.')->warning()->send();
+                Notification::make()->title('Please select a recipient seat.')->warning()->send();
 
                 return;
             }
@@ -1186,8 +1200,8 @@ class ManageSavingsScheme extends Page
         );
 
         Notification::make()
-            ->title($isPeriodOne ? 'Period #1 Winner Confirmed (Organizer)' : "Winner Declared for Round #{$period->period_number}")
-            ->body("Seat #{$seat->seat_number} ({$seat->user?->name}) declared as the winner! Net Prize: Rs. ".number_format((float) $period->fresh()->net_payout_amount, 2).'.')
+            ->title($isPeriodOne ? 'Period #1 Recipient Confirmed (Organizer)' : "Recipient Assigned for Round #{$period->period_number}")
+            ->body("Seat #{$seat->seat_number} ({$seat->user?->name}) assigned as recipient! Net Disbursement: Rs. ".number_format((float) $period->fresh()->net_payout_amount, 2).'.')
             ->success()
             ->send();
 

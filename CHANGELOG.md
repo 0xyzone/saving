@@ -5,6 +5,18 @@ All notable changes to the **Saving Portal** application will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.1] - 2026-12-30
+
+### Fixed
+- **Round Completion & Next-Round Advancement Lifecycle**:
+  - Updated `SavingsSchemeService::declareWinner()` so assigning a round's recipient keeps the round `In Progress` without prematurely marking it `Completed` or advancing `current_period` / marking the next round `In Progress` before member installments or the full recipient payout are settled.
+  - Updated `SavingsSchemeService::settleWinnerPayout()` and `checkAndAutoCompletePeriod()` to mark the round `Completed` and advance to the next round once all required installments or the full recipient payout are settled.
+  - Updated `ManageSavingsScheme` actions, guards, and Round Summary metrics to rely on `winning_seat_id` (assigned recipient) while a round is still `In Progress`, allowing **Settle Recipient Disbursement** on declared `In Progress` rounds while hiding **Assign Recipient** / **Reserve**.
+  - Added a safe data repair migration (`repair_prematurely_completed_scheme_periods`) to revert any unsettled declared round back to `in_progress`, reset its unstarted next round to `upcoming`, and restore `current_period`.
+- **Consistent "Recipient" Terminology & Minor UI Polish**:
+  - Renamed **Choose Winner** / **Select Winning Seat** / **Confirm Winner** labels across `ManageSavingsScheme` and the Round Summary modal to **Choose Recipient** / **Select Recipient Seat** / **Confirm Recipient**.
+  - Fixed subtle right-edge italic clipping on `Recipient Not Assigned Yet` inside the Round Summary modal.
+
 ## [1.11.0] - 2026-12-30
 
 ### Changed & Improved

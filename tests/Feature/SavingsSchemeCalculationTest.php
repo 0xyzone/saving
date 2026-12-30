@@ -104,12 +104,13 @@ class SavingsSchemeCalculationTest extends TestCase
         // Net payout = 200,000 - 10,000 - 0 = 190,000
         $this->assertEquals(190000.00, $preview['net_payout']);
 
-        // Declare winner
+        // Declare recipient without paying out yet: stays in_progress until installments or payout settle
         $this->service->declareWinner($scheme, $period1, $seat1);
 
         $period1->refresh();
         $this->assertEquals(190000.00, $period1->net_payout_amount);
-        $this->assertEquals('completed', $period1->status);
+        $this->assertEquals('in_progress', $period1->status);
+        $this->assertEquals(1, $scheme->fresh()->current_period);
 
         // Check that organizer's installment is auto-settled
         $organizerInstallment = SchemeInstallment::where('scheme_period_id', $period1->id)

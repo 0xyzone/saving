@@ -121,14 +121,14 @@
                                     @elseif ($period->period_number === 1)
                                         {{ $record->organizer?->name ?? 'Organizer' }} (Seat #1)
                                     @else
-                                        Not drawn yet
+                                        Not assigned yet
                                     @endif
                                 </div>
                             </div>
                             <div class="text-right">
                                 <span class="text-slate-400">Net Payout</span>
                                 <div class="sp-amount-thin text-base text-emerald-600 dark:text-emerald-400 mt-0.5">
-                                    @if ($period->status === 'completed')
+                                    @if ($period->winning_seat_id)
                                         <span class="sp-currency">Rs.</span>{{ number_format((float) $period->net_payout_amount, 2) }}
                                     @else
                                         -
@@ -142,7 +142,7 @@
                                 class="px-3 py-1.5 text-xs font-medium rounded-xl bg-slate-500/10 hover:bg-slate-500/20 text-slate-700 dark:text-slate-200 border border-slate-500/20 transition cursor-pointer">
                                 View
                             </button>
-                            @if ($period->status !== 'completed' && $period->period_number !== 1 && \App\Filament\Resources\SavingsSchemes\SavingsSchemeResource::canShield('ManageSeats'))
+                            @if ($period->status !== 'completed' && ! $period->winning_seat_id && $period->period_number !== 1 && \App\Filament\Resources\SavingsSchemes\SavingsSchemeResource::canShield('ManageSeats'))
                                 <button type="button" wire:click="openReserveModal({{ $period->id }})"
                                     class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-xl bg-violet-500/12 hover:bg-violet-500/20 text-violet-700 dark:text-violet-300 border border-violet-500/25 transition cursor-pointer">
                                     <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/></svg>
@@ -232,7 +232,7 @@
                                     @endif
                                 </td>
                                 <td class="px-3 py-3.5 text-right sp-amount-thin text-[15px] text-slate-800 dark:text-slate-200">
-                                    @if ($period->status === 'completed')
+                                    @if ($period->winning_seat_id)
                                         <span class="sp-currency">Rs.</span>{{ number_format((float) $period->gross_pool_amount, 2) }}
                                     @elseif ($period->period_number === 1)
                                         <span class="text-slate-500"><span class="sp-currency">Rs.</span>{{ number_format((float) ($record->total_seats * $record->installment_amount), 2) }}</span>
@@ -241,7 +241,7 @@
                                     @endif
                                 </td>
                                 <td class="px-3 py-3.5 text-right sp-amount-thin text-[15px] text-rose-500 dark:text-rose-400">
-                                    @if ($period->status === 'completed')
+                                    @if ($period->winning_seat_id)
                                         <span class="sp-currency">-Rs.</span>{{ number_format((float) $period->khaja_kharcha_deducted, 2) }}
                                     @elseif ($period->period_number === 1)
                                         <span class="text-slate-400"><span class="sp-currency">Rs.</span>0.00</span>
@@ -250,7 +250,7 @@
                                     @endif
                                 </td>
                                 <td class="px-3 py-3.5 text-right sp-amount-medium text-[16px] text-emerald-600 dark:text-emerald-400">
-                                    @if ($period->status === 'completed')
+                                    @if ($period->winning_seat_id)
                                         <span class="sp-currency">Rs.</span>{{ number_format((float) $period->net_payout_amount, 2) }}
                                     @elseif ($period->period_number === 1)
                                         <span class="text-emerald-600/80 dark:text-emerald-400/80"><span class="sp-currency">Rs.</span>{{ number_format((float) (($record->total_seats - 1) * $record->installment_amount), 2) }}</span>
@@ -259,7 +259,7 @@
                                     @endif
                                 </td>
                                 <td class="px-3 py-3.5 text-right whitespace-nowrap">
-                                    @if ($period->status === 'completed')
+                                    @if ($period->winning_seat_id)
                                         <div class="sp-amount-medium text-sm text-emerald-600 dark:text-emerald-400">
                                             <span class="sp-currency">Rs.</span>{{ number_format((float) $period->paid_amount, 2) }}
                                         </div>
@@ -300,7 +300,7 @@
                                             class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-500/10 hover:bg-slate-500/20 text-slate-700 dark:text-slate-200 border border-slate-500/15 transition cursor-pointer">
                                             View
                                         </button>
-                                        @if ($period->period_number > 1 && $period->status !== 'completed')
+                                        @if ($period->period_number > 1 && $period->status !== 'completed' && ! $period->winning_seat_id)
                                             <button type="button" wire:click="openReserveModal({{ $period->id }})"
                                                 class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-violet-500/12 hover:bg-violet-500/20 text-violet-700 dark:text-violet-300 border border-violet-500/25 transition inline-flex items-center gap-1 cursor-pointer"
                                                 title="Reserve Round #{{ $period->period_number }}">
@@ -770,15 +770,15 @@
                                 <span>Refresh</span>
                             </button>
 
-                            @if ($viewPeriod->status !== 'completed' && \App\Filament\Resources\SavingsSchemes\SavingsSchemeResource::canShield('DeclareWinner'))
+                            @if (! $viewPeriod->winning_seat_id && $viewPeriod->status !== 'completed' && \App\Filament\Resources\SavingsSchemes\SavingsSchemeResource::canShield('DeclareWinner'))
                                 <button type="button" wire:click="openDeclareWinnerModal({{ $viewPeriod->id }})"
                                     class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition inline-flex items-center gap-1.5 shadow-sm cursor-pointer">
                                     <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0"/></svg>
-                                    <span>Choose Winner</span>
+                                    <span>Choose Recipient</span>
                                 </button>
                             @endif
 
-                            @if ($viewPeriod->period_number > 1 && $viewPeriod->status !== 'completed')
+                            @if ($viewPeriod->period_number > 1 && $viewPeriod->status !== 'completed' && ! $viewPeriod->winning_seat_id)
                                 <button type="button" wire:click="openReserveModal({{ $viewPeriod->id }})"
                                     class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-700 dark:text-violet-300 border border-violet-500/30 transition inline-flex items-center gap-1.5 cursor-pointer">
                                     <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/></svg>
@@ -834,14 +834,14 @@
                             </div>
                         @endif
                         @php
-                            $isRoundCompleted = ($viewPeriod->status === 'completed' && $viewPeriod->winning_seat_id);
-                            $grossPoolDisplay = $isRoundCompleted
+                            $hasRecipientDeclared = (bool) $viewPeriod->winning_seat_id;
+                            $grossPoolDisplay = $hasRecipientDeclared
                                 ? (float) $viewPeriod->gross_pool_amount
                                 : ((float) $viewPeriod->installments->sum('total_due') ?: (float) ($record->total_seats * $record->installment_amount));
                             $maslandaDeduction = (float) ($viewPeriod->period_number === 1 ? 0 : $record->khaja_kharcha);
                             
                             // Net Payout preview logic
-                            if ($isRoundCompleted) {
+                            if ($hasRecipientDeclared) {
                                 $netPayoutDisplay = (float) $viewPeriod->net_payout_amount;
                                 $pendingCollection = (float) $viewPeriod->collection_balance_remaining;
                             } else {
@@ -873,9 +873,9 @@
                             <div class="sp-metric-emerald rounded-2xl p-3.5 sm:p-4 min-w-0">
                                 <div class="flex items-center justify-between gap-1.5">
                                     <div class="text-[11px] font-medium tracking-wide text-emerald-700 dark:text-emerald-400 truncate">
-                                        {{ $isRoundCompleted ? 'Net Payout' : 'Est. Net Payout' }}
+                                        {{ $hasRecipientDeclared ? 'Net Payout' : 'Est. Net Payout' }}
                                     </div>
-                                    @if (! $isRoundCompleted)
+                                    @if (! $hasRecipientDeclared)
                                         <span class="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shrink-0">Est.</span>
                                     @endif
                                 </div>
@@ -887,7 +887,7 @@
                             <div class="{{ ($pendingCollection > 0) ? 'sp-metric-amber' : 'sp-metric-emerald' }} rounded-2xl p-3.5 sm:p-4 min-w-0">
                                 <div class="flex items-center justify-between gap-1.5">
                                     <div class="text-[11px] font-medium tracking-wide truncate {{ ($pendingCollection > 0) ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400' }}">Pending Collection</div>
-                                    @if (! $isRoundCompleted)
+                                    @if (! $hasRecipientDeclared)
                                         <span class="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0">Est.</span>
                                     @endif
                                 </div>
@@ -897,7 +897,7 @@
                             </div>
                         </div>
 
-                        {{-- Winner Settlement Card --}}
+                        {{-- Recipient Settlement Card --}}
                         <div class="sp-glass-surface p-4 sm:p-5 space-y-3.5">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="flex items-center gap-3 min-w-0">
@@ -905,7 +905,7 @@
                                         <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0"/></svg>
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="sp-display-title text-lg sm:text-xl text-slate-900 dark:text-white truncate">
+                                        <div class="sp-display-title text-lg sm:text-xl text-slate-900 dark:text-white truncate pr-1.5">
                                             @if ($viewPeriod->winnerUser)
                                                 {{ $viewPeriod->winnerUser->name }}
                                                 <span class="font-sans text-xs font-medium text-amber-600 dark:text-amber-400 ml-1">Seat #{{ $viewPeriod->winningSeat?->seat_number }}</span>
@@ -913,7 +913,7 @@
                                                 {{ $record->organizer?->name ?? 'Organizer' }}
                                                 <span class="font-sans text-xs font-medium text-amber-600 dark:text-amber-400 ml-1">Seat #1 · Reserved</span>
                                             @else
-                                                <span class="text-slate-400 italic font-sans text-sm">Recipient Not Assigned Yet</span>
+                                                <span class="text-slate-400 italic font-sans text-sm pr-1.5">Recipient Not Assigned Yet</span>
                                             @endif
                                         </div>
                                         <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1488,7 +1488,7 @@
         @endif
     @endif
 
-    {{-- MODAL 3.5: Declare Winner Modal --}}
+    {{-- MODAL 3.5: Choose Recipient Modal --}}
     @if ($declaringWinnerPeriodId)
         @php
             $decPeriod = $record->periods()->with('installments')->find($declaringWinnerPeriodId);
@@ -1517,13 +1517,13 @@
                         <div>
                             <h3 class="sp-display-title text-xl sm:text-2xl text-slate-900 dark:text-white flex items-center gap-2">
                                 <svg class="w-5 h-5 text-amber-500 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0"/></svg>
-                                <span>Choose Winner · Round #{{ $decPeriod->period_number }}</span>
+                                <span>Choose Recipient · Round #{{ $decPeriod->period_number }}</span>
                             </h3>
                             <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">
                                 Due Date: <strong class="font-medium text-slate-700 dark:text-slate-200">{{ $decPeriod->formatted_due_date_bs }}</strong>
                             </div>
                         </div>
-                        <button type="button" wire:click="closeDeclareWinnerModal" aria-label="Close choose winner modal"
+                        <button type="button" wire:click="closeDeclareWinnerModal" aria-label="Close choose recipient modal"
                             class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-500/10 transition cursor-pointer">
                             <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
@@ -1537,10 +1537,10 @@
                         @else
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                    Select Winning Seat <span class="text-rose-500">*</span>
+                                    Select Recipient Seat <span class="text-rose-500">*</span>
                                 </label>
                                 <select wire:model.live="declaringWinnerSeatId" class="w-full rounded-xl">
-                                    <option value="">-- Choose Winning Seat --</option>
+                                    <option value="">-- Choose Recipient Seat --</option>
                                     @foreach ($eligibleSeats as $s)
                                         <option value="{{ $s->id }}">
                                             Seat #{{ $s->seat_number }} — {{ $s->user?->name ?? 'Unassigned' }}
@@ -1564,7 +1564,7 @@
                                 <span class="sp-amount-thin text-sm"><span class="sp-currency">-Rs.</span>{{ number_format($previewKhaja, 2) }}</span>
                             </div>
                             <div class="flex justify-between text-amber-600 dark:text-amber-400">
-                                <span>Winner Seat Dues (Auto-Settled)</span>
+                                <span>Recipient Seat Dues (Auto-Settled)</span>
                                 <span class="sp-amount-thin text-sm"><span class="sp-currency">-Rs.</span>{{ number_format($previewDues, 2) }}</span>
                             </div>
                             <div class="flex items-baseline justify-between pt-2 border-t border-slate-200/70 dark:border-white/10 text-emerald-600 dark:text-emerald-400">
@@ -1577,7 +1577,7 @@
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                                 Notes (Optional)
                             </label>
-                            <textarea wire:model="declaringWinnerNotes" rows="2" placeholder="e.g. Draw held at community center; Seat #4 won." class="w-full rounded-xl"></textarea>
+                            <textarea wire:model="declaringWinnerNotes" rows="2" placeholder="e.g. Unanimous choice, turn selection, or approved reservation." class="w-full rounded-xl"></textarea>
                         </div>
                     </div>
 
@@ -1589,7 +1589,7 @@
                         <button type="button" wire:click="confirmDeclareWinner"
                             class="px-4 py-2 text-xs font-semibold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition inline-flex items-center gap-1.5 shadow-sm cursor-pointer">
                             <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
-                            <span>Confirm Winner</span>
+                            <span>Confirm Recipient</span>
                         </button>
                     </div>
                 </div>

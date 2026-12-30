@@ -362,7 +362,7 @@ class SavingsSchemeService
                 'won_at_period' => $period->period_number,
             ]);
 
-            // Update Period Record
+            // Update Period Record — keep round in_progress until all installments or full payout settle
             $period->update([
                 'winning_seat_id' => $winningSeat->id,
                 'winner_user_id' => $winningSeat->user_id,
@@ -376,7 +376,7 @@ class SavingsSchemeService
                 'payout_reference' => $payoutReference,
                 'paid_at' => $actualPaid > 0 ? now() : null,
                 'payout_notes' => $payoutNotes,
-                'status' => 'completed',
+                'status' => $period->status === 'completed' ? 'completed' : 'in_progress',
             ]);
 
             // Cancel obsolete reservations for this winning seat on other rounds and unfulfilled reservations on this round
@@ -394,22 +394,13 @@ class SavingsSchemeService
                     'notes' => 'Settled via winning payout deduction for Period #'.$period->period_number,
                 ]);
 
-            // Advance scheme current period or mark completed
-            if ($period->period_number >= $scheme->total_periods) {
-                $scheme->update(['status' => 'completed']);
+            // Only mark the round completed and advance to the next period when payout is already paid in full
+            // or all required member installments for this round have already been settled.
+            if ($payoutStatus === 'paid') {
+                $this->completePeriodAndAdvance($scheme, $period);
             } else {
-                $nextPeriodNumber = $period->period_number + 1;
-                $scheme->update(['current_period' => $nextPeriodNumber]);
-
-                $nextPeriod = $scheme->periods()->where('period_number', $nextPeriodNumber)->first();
-                if ($nextPeriod) {
-                    $nextPeriod->update(['status' => 'in_progress']);
-                    $this->generatePeriodInstallments($scheme, $nextPeriod);
-                }
+                $this->checkAndAutoCompletePeriod($scheme, $period);
             }
-
-            // If all installments in this period were already settled before declaring winner, auto-clear payout settlement
-            $this->checkAndAutoCompletePeriod($scheme, $period);
 
             $this->notifyUser(
                 recipient: $winningSeat->user,
@@ -423,7 +414,7 @@ class SavingsSchemeService
     }
 
     /**
-     * Settle or record an additional payout payment to the period winner.
+     * Settle or record an additional payout payment to the period recipient.
      */
     public function settleWinnerPayout(
         SchemePeriod $period,
@@ -445,6 +436,13 @@ class SavingsSchemeService
             'payout_notes' => $notes ?: $period->payout_notes,
             'paid_at' => $paidTimestamp,
         ]);
+
+        if ($status === 'paid' && $period->status !== 'completed') {
+            $period->loadMissing('scheme');
+            if ($period->scheme) {
+                $this->completePeriodAndAdvance($period->scheme, $period);
+            }
+        }
 
         if ($amount > 0) {
             $period->loadMissing(['winnerUser', 'scheme']);
@@ -732,28 +730,17 @@ class SavingsSchemeService
             return false;
         }
 
-        // Case 1: Winner already declared — mark payout as fully paid and ensure round is completed & advanced
+        // Case 1: Recipient already declared — mark payout as fully paid and complete/advance the round
         if ($period->winning_seat_id) {
-            if ($period->payout_status !== 'paid' || $period->status !== 'completed') {
+            if ($period->payout_status !== 'paid') {
                 $period->update([
                     'paid_amount' => $period->net_payout_amount,
                     'payout_status' => 'paid',
                     'paid_at' => $period->paid_at ?? now(),
-                    'status' => 'completed',
                 ]);
             }
 
-            if ($scheme->current_period === $period->period_number && $period->period_number < $scheme->total_periods) {
-                $nextPeriodNumber = $period->period_number + 1;
-                $scheme->update(['current_period' => $nextPeriodNumber]);
-                $nextPeriod = $scheme->periods()->where('period_number', $nextPeriodNumber)->first();
-                if ($nextPeriod) {
-                    $nextPeriod->update(['status' => 'in_progress']);
-                    $this->generatePeriodInstallments($scheme, $nextPeriod);
-                }
-            } elseif ($period->period_number >= $scheme->total_periods) {
-                $scheme->update(['status' => 'completed']);
-            }
+            $this->completePeriodAndAdvance($scheme, $period);
 
             return true;
         }
@@ -771,6 +758,34 @@ class SavingsSchemeService
         }
 
         return false;
+    }
+
+    /**
+     * Mark a settled period completed and advance the scheme to the next round (or mark the scheme completed).
+     */
+    protected function completePeriodAndAdvance(SavingsScheme $scheme, SchemePeriod $period): void
+    {
+        $period->refresh();
+        $scheme->refresh();
+
+        if ($period->status !== 'completed') {
+            $period->update(['status' => 'completed']);
+        }
+
+        if ($period->period_number >= $scheme->total_periods) {
+            $scheme->update(['status' => 'completed']);
+        } elseif ($scheme->current_period === $period->period_number) {
+            $nextPeriodNumber = $period->period_number + 1;
+            $scheme->update(['current_period' => $nextPeriodNumber]);
+
+            $nextPeriod = $scheme->periods()->where('period_number', $nextPeriodNumber)->first();
+            if ($nextPeriod) {
+                if ($nextPeriod->status === 'upcoming') {
+                    $nextPeriod->update(['status' => 'in_progress']);
+                }
+                $this->generatePeriodInstallments($scheme, $nextPeriod);
+            }
+        }
     }
 
     protected function resolveAutoWinnerSeat(SavingsScheme $scheme, SchemePeriod $period): ?SchemeSeat
@@ -886,6 +901,9 @@ class SavingsSchemeService
 
             if ($currentPeriod) {
                 $this->generatePeriodInstallments($scheme, $currentPeriod);
+                if ($currentPeriod->winning_seat_id) {
+                    $this->recalculateCompletedPeriodTotals($scheme, $currentPeriod);
+                }
             }
 
             return [
@@ -896,12 +914,12 @@ class SavingsSchemeService
     }
 
     /**
-     * Recalculate a completed period's gross pool, winner dues, net payout, and payout status
-     * from its current installment records.
+     * Recalculate a period's gross pool, recipient dues, net payout, and payout status
+     * from its current installment records whenever a recipient has been declared.
      */
     public function recalculateCompletedPeriodTotals(SavingsScheme $scheme, SchemePeriod $period): void
     {
-        if ($period->status !== 'completed' || ! $period->winning_seat_id) {
+        if (! $period->winning_seat_id) {
             return;
         }
 
