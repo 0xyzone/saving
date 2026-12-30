@@ -1,7 +1,304 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Outfit:wght@100;200;300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
 <style>
-    /* Global Font Stack: Clean, high-legibility Sans-Serif like Waldo */
+    :root {
+        --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        /* Glassmorphism Surface Tokens (Light) */
+        --sp-canvas-bg: #f4f7fb;
+        --sp-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(248, 250, 252, 0.68) 100%);
+        --sp-glass-subtle-bg: rgba(255, 255, 255, 0.56);
+        --sp-glass-modal-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 252, 0.88) 100%);
+        --sp-glass-border: rgba(15, 23, 42, 0.08);
+        --sp-glass-border-strong: rgba(15, 23, 42, 0.13);
+        --sp-glass-highlight: rgba(255, 255, 255, 0.92);
+        --sp-glass-shadow: 0 20px 48px -22px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    html.dark,
+    .dark {
+        /* Glassmorphism Surface Tokens (Dark) */
+        --sp-canvas-bg: #040712;
+        --sp-glass-bg: linear-gradient(145deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.46) 100%);
+        --sp-glass-subtle-bg: rgba(15, 23, 42, 0.44);
+        --sp-glass-modal-bg: linear-gradient(155deg, rgba(12, 18, 34, 0.88) 0%, rgba(7, 11, 23, 0.92) 100%);
+        --sp-glass-border: rgba(255, 255, 255, 0.09);
+        --sp-glass-border-strong: rgba(255, 255, 255, 0.14);
+        --sp-glass-highlight: rgba(255, 255, 255, 0.11);
+        --sp-glass-shadow: 0 24px 56px -20px rgba(2, 6, 23, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    }
+
+    /* Global Font Stack */
     body, button, input, select, textarea {
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-family: var(--font-sans);
+    }
+
+    /* Atmospheric Frosted Canvas Backdrop (gives glassmorphism genuine depth) */
+    .fi-body {
+        background-color: var(--sp-canvas-bg) !important;
+        background-image:
+            radial-gradient(ellipse 70% 45% at 12% 0%, rgba(245, 158, 11, 0.09), transparent 62%),
+            radial-gradient(ellipse 55% 40% at 92% 10%, rgba(56, 189, 248, 0.07), transparent 60%),
+            radial-gradient(ellipse 50% 45% at 80% 95%, rgba(16, 185, 129, 0.05), transparent 65%) !important;
+        background-attachment: fixed !important;
+    }
+
+    .dark .fi-body {
+        background-image:
+            radial-gradient(ellipse 68% 42% at 14% 0%, rgba(245, 158, 11, 0.10), transparent 60%),
+            radial-gradient(ellipse 52% 38% at 90% 8%, rgba(99, 102, 241, 0.09), transparent 62%),
+            radial-gradient(ellipse 48% 42% at 78% 96%, rgba(16, 185, 129, 0.06), transparent 65%) !important;
+    }
+
+    /* ==========================================================================
+       Glassmorphism + Gigantic Thin Typography System (App-Wide)
+       ========================================================================== */
+
+    /* Gigantic Ultra-Thin Page & Section Headings */
+    .fi-header-heading {
+        font-family: var(--font-display) !important;
+        font-size: clamp(1.85rem, 3.1vw, 2.75rem) !important;
+        font-weight: 200 !important;
+        letter-spacing: -0.035em !important;
+        line-height: 1.08 !important;
+    }
+
+    .fi-header-subheading {
+        font-size: 0.875rem !important;
+        font-weight: 400 !important;
+        letter-spacing: -0.005em !important;
+        opacity: 0.8;
+    }
+
+    .fi-modal-heading {
+        font-family: var(--font-display) !important;
+        font-size: clamp(1.3rem, 2.2vw, 1.65rem) !important;
+        font-weight: 200 !important;
+        letter-spacing: -0.03em !important;
+        line-height: 1.15 !important;
+    }
+
+    .fi-section-header-heading {
+        font-family: var(--font-display) !important;
+        font-size: 1.15rem !important;
+        font-weight: 300 !important;
+        letter-spacing: -0.025em !important;
+        line-height: 1.2 !important;
+    }
+
+    .sp-brand-title {
+        font-family: var(--font-display);
+        font-weight: 500;
+        letter-spacing: -0.025em;
+    }
+
+    /* Frosted Glass Sidebar & Topbar */
+    .fi-sidebar {
+        background: rgba(255, 255, 255, 0.72) !important;
+        backdrop-filter: blur(22px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+        border-inline-end: 1px solid var(--sp-glass-border) !important;
+    }
+
+    .dark .fi-sidebar {
+        background: rgba(7, 11, 23, 0.74) !important;
+        border-inline-end: 1px solid rgba(255, 255, 255, 0.07) !important;
+    }
+
+    .fi-topbar > nav,
+    .fi-topbar {
+        background: rgba(255, 255, 255, 0.70) !important;
+        backdrop-filter: blur(22px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+    }
+
+    .dark .fi-topbar > nav,
+    .dark .fi-topbar {
+        background: rgba(7, 11, 23, 0.68) !important;
+    }
+
+    /* Frosted Glass Filament StatsOverview KPI Cards + Gigantic Thin Numerals */
+    .fi-wi-stats-overview-stat {
+        background: var(--sp-glass-bg) !important;
+        backdrop-filter: blur(20px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+        border: 1px solid var(--sp-glass-border) !important;
+        border-radius: 1.25rem !important;
+        box-shadow: var(--sp-glass-shadow) !important;
+        transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    .fi-wi-stats-overview-stat:hover {
+        border-color: rgba(245, 158, 11, 0.32) !important;
+        box-shadow: 0 24px 52px -20px rgba(245, 158, 11, 0.16), inset 0 1px 0 var(--sp-glass-highlight) !important;
+    }
+
+    .fi-wi-stats-overview-stat-value {
+        font-family: var(--font-display) !important;
+        font-size: clamp(1.75rem, 2.8vw, 2.65rem) !important;
+        font-weight: 200 !important;
+        letter-spacing: -0.04em !important;
+        line-height: 1.05 !important;
+        font-variant-numeric: tabular-nums !important;
+    }
+
+    .fi-wi-stats-overview-stat-label {
+        font-size: 0.72rem !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.04em !important;
+        text-transform: uppercase !important;
+        opacity: 0.78;
+    }
+
+    /* Frosted Glass Filament Sections, Tables, Modals & Dropdowns */
+    .fi-section,
+    .fi-ta-ctn {
+        background: var(--sp-glass-bg) !important;
+        backdrop-filter: blur(20px) saturate(155%) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(155%) !important;
+        border: 1px solid var(--sp-glass-border) !important;
+        border-radius: 1.25rem !important;
+        box-shadow: var(--sp-glass-shadow) !important;
+    }
+
+    .fi-modal-window {
+        background: var(--sp-glass-modal-bg) !important;
+        backdrop-filter: blur(26px) saturate(170%) !important;
+        -webkit-backdrop-filter: blur(26px) saturate(170%) !important;
+        border: 1px solid var(--sp-glass-border-strong) !important;
+        box-shadow: 0 32px 72px -20px rgba(2, 6, 23, 0.65), inset 0 1px 0 var(--sp-glass-highlight) !important;
+    }
+
+    .fi-dropdown-panel {
+        background: var(--sp-glass-modal-bg) !important;
+        backdrop-filter: blur(22px) saturate(165%) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+        border: 1px solid var(--sp-glass-border-strong) !important;
+    }
+
+    /* Reusable Saving Portal Glass & Gigantic Thin Type Utility Classes */
+    .sp-glass-panel {
+        position: relative;
+        background: var(--sp-glass-bg);
+        backdrop-filter: blur(20px) saturate(160%);
+        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        border: 1px solid var(--sp-glass-border);
+        border-radius: 1.25rem;
+        box-shadow: var(--sp-glass-shadow);
+        transition: border-color 200ms ease, box-shadow 200ms ease;
+    }
+
+    .sp-glass-panel-hover:hover {
+        border-color: rgba(245, 158, 11, 0.34);
+    }
+
+    .sp-glass-surface {
+        background: var(--sp-glass-subtle-bg);
+        backdrop-filter: blur(14px) saturate(145%);
+        -webkit-backdrop-filter: blur(14px) saturate(145%);
+        border: 1px solid var(--sp-glass-border);
+        border-radius: 1rem;
+        box-shadow: inset 0 1px 0 var(--sp-glass-highlight);
+    }
+
+    .sp-glass-modal {
+        background: var(--sp-glass-modal-bg);
+        backdrop-filter: blur(28px) saturate(175%);
+        -webkit-backdrop-filter: blur(28px) saturate(175%);
+        border: 1px solid var(--sp-glass-border-strong);
+        box-shadow: 0 32px 80px -18px rgba(2, 6, 23, 0.78), inset 0 1px 0 var(--sp-glass-highlight);
+    }
+
+    .sp-glass-modal-header {
+        background: rgba(255, 255, 255, 0.84);
+        backdrop-filter: blur(20px) saturate(160%);
+        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        border-bottom: 1px solid var(--sp-glass-border);
+    }
+
+    .dark .sp-glass-modal-header {
+        background: rgba(9, 14, 28, 0.86);
+    }
+
+    .sp-display-title {
+        font-family: var(--font-display);
+        font-weight: 200;
+        letter-spacing: -0.035em;
+        line-height: 1.1;
+    }
+
+    .sp-kpi-gigantic {
+        font-family: var(--font-display);
+        font-size: clamp(1.7rem, 2.7vw, 2.55rem);
+        font-weight: 200;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .sp-kpi-compact {
+        font-family: var(--font-display);
+        font-size: clamp(1.18rem, 4.1vw, 1.8rem);
+        font-weight: 200;
+        letter-spacing: -0.035em;
+        line-height: 1.12;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    @media (min-width: 640px) {
+        .sp-kpi-compact {
+            font-size: clamp(1.45rem, 2.1vw, 1.95rem);
+        }
+    }
+
+    .sp-currency {
+        font-family: var(--font-display);
+        font-size: 0.56em;
+        font-weight: 300;
+        letter-spacing: 0;
+        opacity: 0.65;
+        margin-inline-end: 0.16em;
+    }
+
+    .sp-amount-thin {
+        font-family: var(--font-display);
+        font-weight: 300;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .sp-amount-medium {
+        font-family: var(--font-display);
+        font-weight: 400;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    /* Glass Tinted Semantic Metric Cards */
+    .sp-metric-emerald {
+        background: linear-gradient(145deg, rgba(16, 185, 129, 0.13) 0%, rgba(16, 185, 129, 0.05) 100%);
+        border: 1px solid rgba(16, 185, 129, 0.25);
+        box-shadow: inset 0 1px 0 rgba(52, 211, 153, 0.18);
+    }
+
+    .sp-metric-amber {
+        background: linear-gradient(145deg, rgba(245, 158, 11, 0.13) 0%, rgba(245, 158, 11, 0.05) 100%);
+        border: 1px solid rgba(245, 158, 11, 0.26);
+        box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.18);
+    }
+
+    .sp-metric-rose {
+        background: linear-gradient(145deg, rgba(244, 63, 94, 0.11) 0%, rgba(244, 63, 94, 0.04) 100%);
+        border: 1px solid rgba(244, 63, 94, 0.22);
+        box-shadow: inset 0 1px 0 rgba(251, 113, 133, 0.15);
     }
 
     /* Remove number input spin buttons across browsers */
@@ -115,11 +412,27 @@
     .sp-custom-modal select {
         appearance: none !important;
         -webkit-appearance: none !important;
-        padding-inline-end: 2.625rem !important;
+        padding-inline-end: 2.35rem !important;
         background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E") !important;
-        background-position: right 0.875rem center !important;
+        background-position: right 0.75rem center !important;
         background-repeat: no-repeat !important;
-        background-size: 1.35em 1.35em !important;
+        background-size: 1.25em 1.25em !important;
+    }
+
+    .sp-custom-modal select.sp-select-compact {
+        padding-inline-start: 0.65rem !important;
+        padding-inline-end: 1.85rem !important;
+        background-position: right 0.45rem center !important;
+        background-size: 1.1em 1.1em !important;
+        font-size: 0.8125rem !important;
+    }
+
+    .sp-custom-modal input.sp-amount-medium {
+        font-family: var(--font-display) !important;
+        font-size: 1.0625rem !important;
+        font-weight: 400 !important;
+        letter-spacing: -0.02em !important;
+        font-variant-numeric: tabular-nums !important;
     }
 
     html.dark .sp-custom-modal input:not([type="checkbox"]):not([type="radio"]),
@@ -128,9 +441,19 @@
     .dark .sp-custom-modal input:not([type="checkbox"]):not([type="radio"]),
     .dark .sp-custom-modal select,
     .dark .sp-custom-modal textarea {
-        border-color: rgba(255, 255, 255, 0.14) !important;
-        background-color: rgba(30, 41, 59, 0.85) !important;
+        border-color: rgba(255, 255, 255, 0.13) !important;
+        background-color: rgba(15, 23, 42, 0.65) !important;
         color: #f8fafc !important;
+    }
+
+    .sp-custom-modal select option {
+        background-color: #ffffff;
+        color: #0f172a;
+    }
+
+    .dark .sp-custom-modal select option {
+        background-color: #0f172a;
+        color: #f8fafc;
     }
 
     .sp-custom-modal input:focus,
@@ -166,19 +489,18 @@
     }
 
     .fi-ta-record {
-        border-radius: 1rem !important;
-        transition: all 0.2s ease-in-out !important;
-        border: 1px solid rgba(226, 232, 240, 0.8) !important;
-    }
-
-    .dark .fi-ta-record {
-        border: 1px solid rgba(255, 255, 255, 0.08) !important;
-        background-color: rgba(19, 27, 46, 0.65) !important;
+        border-radius: 1.125rem !important;
+        transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease !important;
+        border: 1px solid var(--sp-glass-border) !important;
+        background: var(--sp-glass-bg) !important;
+        backdrop-filter: blur(18px) saturate(155%) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(155%) !important;
+        box-shadow: var(--sp-glass-shadow) !important;
     }
 
     .fi-ta-record:hover {
-        box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.12), 0 8px 10px -6px rgba(245, 158, 11, 0.08) !important;
-        border-color: rgba(245, 158, 11, 0.4) !important;
+        box-shadow: 0 18px 40px -14px rgba(245, 158, 11, 0.18), inset 0 1px 0 var(--sp-glass-highlight) !important;
+        border-color: rgba(245, 158, 11, 0.42) !important;
     }
 
     /* Responsive Table/Card Visibility Helpers */
@@ -343,11 +665,13 @@
     }
 
     .fi-simple-header-heading {
-        font-size: 1.5rem !important;
-        font-weight: 800 !important;
-        letter-spacing: -0.025em !important;
+        font-family: var(--font-display) !important;
+        font-size: clamp(1.75rem, 4vw, 2.25rem) !important;
+        font-weight: 200 !important;
+        letter-spacing: -0.035em !important;
         color: #ffffff !important;
         margin-top: 0.25rem !important;
+        line-height: 1.12 !important;
     }
 
     .fi-simple-header-subheading {
@@ -571,11 +895,12 @@
 
     .sp-calc-title {
         margin: 0;
-        font-size: 1.05rem;
-        font-weight: 800;
-        letter-spacing: -0.02em;
+        font-family: var(--font-display);
+        font-size: 1.2rem;
+        font-weight: 300;
+        letter-spacing: -0.025em;
         color: #0f172a;
-        line-height: 1.2;
+        line-height: 1.18;
     }
 
     .dark .sp-calc-title {
@@ -768,7 +1093,8 @@
     }
 
     .sp-calc-hero-number {
-        font-size: clamp(2.15rem, 4.4vw, 3.5rem);
+        font-family: var(--font-display);
+        font-size: clamp(2.15rem, 4.4vw, 3.65rem);
         font-weight: 200;
         letter-spacing: -0.04em;
         font-variant-numeric: tabular-nums;
@@ -779,9 +1105,10 @@
     }
 
     .sp-calc-gain-value {
-        font-size: clamp(1.35rem, 2.4vw, 1.95rem);
+        font-family: var(--font-display);
+        font-size: clamp(1.4rem, 2.5vw, 2.05rem);
         font-weight: 200;
-        letter-spacing: -0.03em;
+        letter-spacing: -0.035em;
         font-variant-numeric: tabular-nums;
         line-height: 1.1;
     }
@@ -845,9 +1172,10 @@
 
     .sp-calc-metric-value {
         display: block;
-        font-size: 0.92rem;
+        font-family: var(--font-display);
+        font-size: 1.05rem;
         font-weight: 300;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.015em;
         font-variant-numeric: tabular-nums;
         color: #0f172a;
     }
@@ -1109,6 +1437,16 @@
             height: 100dvh !important;
             max-height: 100dvh !important;
             overflow-y: auto !important;
+        }
+    }
+
+    /* Global Reduced Motion Support (Accessibility) */
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
         }
     }
 </style>

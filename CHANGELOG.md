@@ -5,6 +5,20 @@ All notable changes to the **Saving Portal** application will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-30
+
+### Changed & Improved
+- **App-Wide Glassmorphism & Gigantic Thin Typography Overhaul**:
+  - Introduced the **Outfit** (`100–700`) ultra-thin display typography scale paired with **Plus Jakarta Sans** and **JetBrains Mono** across the Filament panel, KPI stats, headers, calculator widgets, modals, and `/changelog`.
+  - Applied cohesive light & dark frosted glassmorphism surfaces (`backdrop-filter: blur()`, hairline specular borders, ambient radial canvas gradients) across the sidebar, topbar, stats cards, sections, tables, dropdowns, authentication card, and custom dialogs with `prefers-reduced-motion` support.
+  - Replaced all structural emojis (`🏆`, `⚖️`, `🔖`, `⏳`, `🗓️`, `1️⃣`, `2️⃣`) and raw `✕` close characters across `ManageSavingsScheme` with crisp SVG Heroicons and accessible `aria-label` attributes.
+  - Harmonized `MyReservationsAndWinnings`, `seat-details-modal`, `settlement-proof-modal`, brand lockup, release badges, and `/changelog` with frosted glass panels and thin tabular financial numerals.
+
+### Fixed
+- **Round Summary Desktop Ledger Clipping**: Widened the Round Summary modal to `max-w-6xl`, added explicit outer cell padding, and tightened redundant winner deduction labels (`Prize Deduction` / `Auto-Deducted`) so all 8 columns render without clipping the left edge (`Seat`).
+- **Mobile Round Summary KPI Wrapping & Header Layout**: Introduced fluid single-line `.sp-kpi-compact` typography so `Rs. 112,000.00` amounts stay cleanly on one line across 2-column mobile metric cards, and aligned the Winner Settlement status cleanly beside the winner header.
+- **Mobile Record Member Settlement Nepali BS Date Truncation**: Replaced the cramped equal 3-column mobile grid with a responsive 2-column (Year + Day, full-width Month below) / asymmetric 3-column desktop grid using compact select padding so `2083 BS` and `09 - Poush` never truncate.
+
 ## [1.10.2] - 2026-12-30
 
 ### Added
