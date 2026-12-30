@@ -157,14 +157,17 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
      git commit -m "<message>"
      git push origin main
      ```
-2. **Ntfy Notification**:
+2. **Automatic Production Deployment**:
+   - Immediately after pushing to `main`, automatically run `./scripts/deploy.sh` (on Windows PowerShell: `& "C:\Program Files\Git\bin\bash.exe" ./scripts/deploy.sh`) to deploy to production (`saving.suminshrestha.com.np`).
+   - If `./scripts/deploy.sh` exits with code `2` (SSH key not authorized on the current device), do not treat it as a task failure — report that `main` was pushed and show the user the SSH setup instructions from the script output.
+3. **Ntfy Notification**:
    - Send completion ping to topic `saving-tasks`:
      ```bash
      curl.exe -s -d "Task completed: <summary>" https://ntfy.sh/saving-tasks
      ```
 
-3. **Changelog & Versioning**:
-   - When introducing features or fixes, log them in the `Changelog` table specifying the version and update type (`major`, `minor`, `macro`).
+4. **Changelog & Versioning**:
+   - When introducing features or fixes, log them in `CHANGELOG.md` specifying the version and update type (`major`, `minor`, `macro`).
    - The current version is rendered in panel's sidebar footer and on the login page.
    - Refer to `MEMORY.md` for project memory.
 

@@ -5,6 +5,19 @@
 
     RewriteEngine On
 
+    # Force HTTPS for production domain only (saving.suminshrestha.com.np)
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP_HOST} ^saving\.suminshrestha\.com\.np$ [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Proxy WebSocket connections to Laravel Reverb on production (port 8086)
+    RewriteCond %{HTTP_HOST} ^saving\.suminshrestha\.com\.np$ [NC]
+    RewriteCond %{HTTP:Upgrade} =websocket [NC]
+    RewriteRule ^app/(.*) ws://127.0.0.1:8086/app/$1 [P,L]
+    RewriteCond %{HTTP_HOST} ^saving\.suminshrestha\.com\.np$ [NC]
+    RewriteCond %{HTTP:Upgrade} =websocket [NC]
+    RewriteRule ^app$ ws://127.0.0.1:8086/app [P,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -22,4 +35,12 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# Disable QUIC/HTTP3 for Livewire endpoints to prevent ERR_QUIC_GOAWAY errors
+<IfModule mod_headers.c>
+    <If "%{REQUEST_URI} =~ m|^/livewire|">
+        Header always set Alt-Svc "clear"
+        Header always set Cache-Control "no-store, no-cache, must-revalidate"
+    </If>
 </IfModule>

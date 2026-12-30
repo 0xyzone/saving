@@ -1,15 +1,25 @@
 <?php
 
+use App\Console\Commands\DeployMaintenanceCommand;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
+        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
+        then: function (): void {
+            Route::get('/deploy-maintenance-status', function () {
+                return response()
+                    ->json(DeployMaintenanceCommand::currentStatus())
+                    ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+            })->name('deploy.maintenance.status');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         //

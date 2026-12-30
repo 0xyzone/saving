@@ -5,6 +5,17 @@ All notable changes to the **Saving Portal** application will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-12-30
+
+### Added
+- **Smart Production Deployment Workflow (`scripts/deploy.sh`)**:
+  - Added diff-aware SSH deployment script targeting `saving.suminshrestha.com.np` (`sumn` / `suminshr@69.57.172.153`) with SSH pre-flight verification (exit code `2` setup instructions), symlink-safe CloudLinux `node_modules` handling, conditional Composer/Filament assets/migrations/Vite builds, `optimize:clear` + `optimize`, and automatic Reverb restart/watchdog checks.
+- **Laravel Reverb WebSockets & Live Deployment Maintenance Wall**:
+  - Installed and configured `laravel/reverb`, `laravel-echo`, and `pusher-js` with Filament Echo broadcasting (`config/filament.php`, `config/reverb.php`, `config/broadcasting.php`, `routes/channels.php`), `scripts/run_reverb.sh` watchdog/manager on port `8086`, and `public/.htaccess` WebSocket proxy + HTTPS redirect rules.
+  - Added `php artisan deploy:maintenance <countdown|on|off>` (`DeployMaintenanceCommand`), `DeployMaintenanceUpdated` (`ShouldBroadcastNow` on `system.maintenance`), stateless zero-DB `GET /deploy-maintenance-status`, and the collapsible countdown pill & auto-reloading maintenance wall (`resources/views/components/deploy-maintenance-wall.blade.php`) injected into the Filament panel.
+- **Automatic Deployment & Server Cron Setup**:
+  - Updated `AGENTS.md` and `MEMORY.md` with automatic post-push production deployment guidelines and configured production cPanel cronjobs for Laravel Scheduler and Reverb watchdog.
+
 ## [1.9.0] - 2026-11-19
 
 ### Added
