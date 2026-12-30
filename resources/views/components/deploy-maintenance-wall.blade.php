@@ -217,6 +217,44 @@
             }
         },
         bindEcho() {
+            const registerDebugHelper = () => {
+                if (window.savingWsStatus) return;
+                window.savingWsStatus = () => {
+                    const echo = window.Echo;
+                    const conn = echo?.connector?.pusher?.connection;
+                    const opts = echo?.options ?? {};
+                    const channels = echo?.connector?.channels ?? {};
+
+                    return {
+                        connected: conn?.state === 'connected',
+                        state: conn?.state ?? 'uninitialized',
+                        socketId: typeof echo?.socketId === 'function' ? (echo.socketId() ?? null) : null,
+                        host: opts.wsHost ?? null,
+                        port: (opts.forceTLS ? opts.wssPort : opts.wsPort) ?? null,
+                        forceTLS: Boolean(opts.forceTLS),
+                        channels: Object.keys(channels),
+                        maintenanceSubscribed: Boolean(channels['system.maintenance']?.subscription?.subscribed),
+                        pollingFallback: Boolean(window.__savingDeployWallComponent?.idlePollTimer),
+                    };
+                };
+            };
+
+            registerDebugHelper();
+
+            const logSubscribedOnce = () => {
+                if (window.__savingWsLoggedSubscribed) return;
+                window.__savingWsLoggedSubscribed = true;
+
+                const status = window.savingWsStatus();
+                const scheme = status.forceTLS ? 'wss' : 'ws';
+                const endpoint = status.host ? `${scheme}://${status.host}${status.port ? ':' + status.port : ''}` : scheme;
+                console.info(
+                    `%c[Saving WS]%c Connected (${endpoint}, socket ${status.socketId ?? 'pending'}) · Subscribed: system.maintenance`,
+                    'color:#f59e0b;font-weight:700',
+                    'color:inherit',
+                );
+            };
+
             const attach = () => {
                 if (!window.Echo) return false;
                 this.echoAttached = true;
@@ -225,10 +263,68 @@
                 }
                 if (!window.__savingDeployEchoBound) {
                     window.__savingDeployEchoBound = true;
-                    window.Echo.channel('system.maintenance')
+
+                    const conn = window.Echo.connector?.pusher?.connection;
+                    if (conn && !window.__savingWsConnBound) {
+                        window.__savingWsConnBound = true;
+
+                        conn.bind('connected', () => {
+                            if (!window.__savingDeployWallComponent?.standalonePolling) {
+                                window.__savingDeployWallComponent?.stopIdlePoll();
+                            }
+                            if (window.__savingWsHadIssue) {
+                                window.__savingWsHadIssue = false;
+                                const status = window.savingWsStatus();
+                                console.info(`%c[Saving WS]%c Reconnected (socket ${status.socketId ?? 'pending'})`, 'color:#10b981;font-weight:700', 'color:inherit');
+                            }
+                            if (window.Echo?.connector?.channels?.['system.maintenance']?.subscription?.subscribed) {
+                                logSubscribedOnce();
+                            }
+                        });
+
+                        conn.bind('unavailable', () => {
+                            window.__savingWsHadIssue = true;
+                            console.warn('[Saving WS] Connection unavailable — using HTTP status polling fallback.');
+                            const comp = window.__savingDeployWallComponent;
+                            if (comp && !comp.active && !comp.countdownActive && !comp.reloading) {
+                                comp.startIdlePoll();
+                            }
+                        });
+
+                        conn.bind('failed', () => {
+                            window.__savingWsHadIssue = true;
+                            console.error('[Saving WS] Connection failed — using HTTP status polling fallback.');
+                            const comp = window.__savingDeployWallComponent;
+                            if (comp && !comp.active && !comp.countdownActive && !comp.reloading) {
+                                comp.startIdlePoll();
+                            }
+                        });
+
+                        conn.bind('error', (err) => {
+                            const comp = window.__savingDeployWallComponent;
+                            if (comp?.active || comp?.reloading) return;
+                            console.error('[Saving WS] Connection error:', err);
+                        });
+                    }
+
+                    const channel = window.Echo.channel('system.maintenance')
                         .listen('.DeployMaintenanceUpdated', (e) => {
                             window.__savingDeployWallComponent?.applyStatus(e);
                         });
+
+                    if (typeof channel.subscribed === 'function') {
+                        channel.subscribed(() => logSubscribedOnce());
+                    }
+
+                    if (typeof channel.error === 'function') {
+                        channel.error((err) => {
+                            console.error('[Saving WS] Subscription error on system.maintenance:', err);
+                        });
+                    }
+
+                    if (channel.subscription?.subscribed) {
+                        logSubscribedOnce();
+                    }
                 }
                 return true;
             };
@@ -243,8 +339,14 @@
                 const maxAttempts = this.standalonePolling ? 6 : 20;
                 const timer = setInterval(() => {
                     attempts++;
-                    if (attach() || attempts >= maxAttempts) {
+                    if (attach()) {
                         clearInterval(timer);
+                    } else if (attempts >= maxAttempts) {
+                        clearInterval(timer);
+                        if (!this.standalonePolling && !window.__savingWsEchoMissingLogged) {
+                            window.__savingWsEchoMissingLogged = true;
+                            console.warn('[Saving WS] Laravel Echo not initialized — using HTTP status polling fallback.');
+                        }
                     }
                 }, 500);
             }

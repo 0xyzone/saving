@@ -123,6 +123,8 @@ class DeployMaintenanceTest extends TestCase
         $response->assertOk()
             ->assertSee('saving-deploy-countdown-pill', false)
             ->assertSee('saving-deploy-maintenance-wall', false)
-            ->assertSee('window.EchoFactory', false);
+            ->assertSee('window.EchoFactory', false)
+            ->assertSee('window.savingWsStatus', false)
+            ->assertSee('[Saving WS]', false);
     }
 }

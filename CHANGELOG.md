@@ -5,6 +5,12 @@ All notable changes to the **Saving Portal** application will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.2] - 2026-12-30
+
+### Added
+- **Silent WebSocket DevTools Diagnostics (`deploy-maintenance-wall.blade.php`)**:
+  - Added a one-time `console.info` log (`[Saving WS]`) once Reverb connects and subscribes to `system.maintenance`, silent warning/error logging with automatic HTTP polling fallback on WebSocket drops or subscription errors, and an on-demand `window.savingWsStatus()` DevTools console helper without adding any visible UI clutter.
+
 ## [1.10.1] - 2026-12-30
 
 ### Fixed
