@@ -5,6 +5,13 @@ All notable changes to the **Saving Portal** application will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1] - 2026-12-30
+
+### Fixed
+- **Automatic Stale Reservation Cleanup on Winner Declaration**:
+  - Updated `SavingsSchemeService::declareWinner()` to automatically cancel any `pending` or `approved` reservations held by the winning seat on other rounds (plus unfulfilled reservations on the declared round), preventing already-disbursed seats from remaining reserved on future rounds.
+  - Added guardrails in `applyPeriodReservation()`, `approvePeriodReservation()`, and `resolveAutoWinnerSeat()` against already-disbursed seats, added muted `Cancelled` badge styling to `MyReservationsAndWinnings`, and added a cleanup migration for existing stale reservations.
+
 ## [1.10.0] - 2026-12-30
 
 ### Added

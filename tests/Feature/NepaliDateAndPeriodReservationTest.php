@@ -382,4 +382,187 @@ class NepaliDateAndPeriodReservationTest extends TestCase
             $this->assertEquals($expectedAd, $period->due_date->format('Y-m-d'));
         }
     }
+
+    public function test_declaring_winner_automatically_cancels_future_reservations_for_the_winning_seat(): void
+    {
+        $organizer = User::create([
+            'name' => 'Organizer',
+            'primary_contact_number' => '9801200001',
+            'password' => 'secret',
+        ]);
+
+        $memberA = User::create([
+            'name' => 'Puja Chaudhary',
+            'primary_contact_number' => '9801200002',
+            'password' => 'secret',
+        ]);
+
+        $memberB = User::create([
+            'name' => 'Shuraz Shrestha',
+            'primary_contact_number' => '9801200003',
+            'password' => 'secret',
+        ]);
+
+        $scheme = SavingsScheme::create([
+            'title' => 'Early Winner Reservation Cleanup Scheme',
+            'organizer_id' => $organizer->id,
+            'total_seats' => 4,
+            'total_periods' => 4,
+            'installment_amount' => 5000,
+            'interest_amount' => 500,
+            'khaja_kharcha' => 2000,
+            'frequency' => 'monthly',
+            'start_date' => '2026-07-31',
+            'status' => 'active',
+        ]);
+
+        $this->schemeService->initializeScheme($scheme);
+        $this->schemeService->assignSeat($scheme, 2, $memberA);
+        $this->schemeService->assignSeat($scheme, 3, $memberB);
+
+        $seat1 = $scheme->seats()->where('seat_number', 1)->firstOrFail();
+        $seat2 = $scheme->seats()->where('seat_number', 2)->firstOrFail();
+        $seat3 = $scheme->seats()->where('seat_number', 3)->firstOrFail();
+
+        $period1 = $scheme->periods()->where('period_number', 1)->firstOrFail();
+        $period2 = $scheme->periods()->where('period_number', 2)->firstOrFail();
+        $period3 = $scheme->periods()->where('period_number', 3)->firstOrFail();
+        $period4 = $scheme->periods()->where('period_number', 4)->firstOrFail();
+
+        $this->schemeService->declareWinner($scheme, $period1, $seat1);
+
+        // Seat #2 reserves Round #3 (approved) and requests Round #4 (pending)
+        $seat2Period3Reservation = $this->schemeService->applyPeriodReservation(
+            $scheme,
+            $period3,
+            $memberA,
+            $seat2,
+            'Reserved for Magh',
+            $organizer,
+            directApprove: true,
+        );
+
+        $seat2Period4Pending = $this->schemeService->applyPeriodReservation(
+            $scheme,
+            $period4,
+            $memberA,
+            $seat2,
+            'Backup request',
+            $memberA,
+            directApprove: false,
+        );
+
+        // Seat #3 reserves Round #4 (approved) — must remain intact
+        $seat3Period4Reservation = $this->schemeService->applyPeriodReservation(
+            $scheme,
+            $period4,
+            $memberB,
+            $seat3,
+            'Reserved for Falgun',
+            $organizer,
+            directApprove: true,
+        );
+
+        // Seat #2 is pushed early and wins Round #2
+        $this->schemeService->declareWinner($scheme, $period2, $seat2);
+
+        $seat2Period3Reservation->refresh();
+        $seat2Period4Pending->refresh();
+        $seat3Period4Reservation->refresh();
+        $period3->refresh();
+        $period4->refresh();
+
+        $this->assertSame('cancelled', $seat2Period3Reservation->status);
+        $this->assertStringContainsString('Round #2', (string) $seat2Period3Reservation->admin_notes);
+        $this->assertNull($period3->approvedReservation);
+
+        $this->assertSame('cancelled', $seat2Period4Pending->status);
+        $this->assertSame('approved', $seat3Period4Reservation->status);
+        $this->assertSame($seat3Period4Reservation->id, $period4->approvedReservation?->id);
+
+        // Already-won Seat #2 can no longer be reserved for another round
+        $this->expectException(\InvalidArgumentException::class);
+        $this->schemeService->applyPeriodReservation(
+            $scheme,
+            $period3,
+            $memberA,
+            $seat2->fresh(),
+            'Should fail',
+            $organizer,
+            directApprove: true,
+        );
+    }
+
+    public function test_declaring_winner_keeps_fulfilled_reservation_and_cancels_unfulfilled_ones_on_same_round(): void
+    {
+        $organizer = User::create([
+            'name' => 'Organizer',
+            'primary_contact_number' => '9801200011',
+            'password' => 'secret',
+        ]);
+
+        $memberA = User::create([
+            'name' => 'Member A',
+            'primary_contact_number' => '9801200012',
+            'password' => 'secret',
+        ]);
+
+        $memberB = User::create([
+            'name' => 'Member B',
+            'primary_contact_number' => '9801200013',
+            'password' => 'secret',
+        ]);
+
+        $memberC = User::create([
+            'name' => 'Member C',
+            'primary_contact_number' => '9801200014',
+            'password' => 'secret',
+        ]);
+
+        $scheme = SavingsScheme::create([
+            'title' => 'Same Round Reservation Cleanup Scheme',
+            'organizer_id' => $organizer->id,
+            'total_seats' => 4,
+            'total_periods' => 4,
+            'installment_amount' => 5000,
+            'interest_amount' => 500,
+            'khaja_kharcha' => 2000,
+            'frequency' => 'monthly',
+            'start_date' => '2026-07-31',
+            'status' => 'active',
+        ]);
+
+        $this->schemeService->initializeScheme($scheme);
+        $this->schemeService->assignSeat($scheme, 2, $memberA);
+        $this->schemeService->assignSeat($scheme, 3, $memberB);
+        $this->schemeService->assignSeat($scheme, 4, $memberC);
+
+        $seat1 = $scheme->seats()->where('seat_number', 1)->firstOrFail();
+        $seat2 = $scheme->seats()->where('seat_number', 2)->firstOrFail();
+        $seat3 = $scheme->seats()->where('seat_number', 3)->firstOrFail();
+        $seat4 = $scheme->seats()->where('seat_number', 4)->firstOrFail();
+
+        $period1 = $scheme->periods()->where('period_number', 1)->firstOrFail();
+        $period2 = $scheme->periods()->where('period_number', 2)->firstOrFail();
+        $period3 = $scheme->periods()->where('period_number', 3)->firstOrFail();
+
+        $this->schemeService->declareWinner($scheme, $period1, $seat1);
+
+        // Round #2: Seat #2 approved, Seat #3 pending
+        $fulfilledRes = $this->schemeService->applyPeriodReservation($scheme, $period2, $memberA, $seat2, 'Approved', $organizer, true);
+        $pendingOtherRes = $this->schemeService->applyPeriodReservation($scheme, $period2, $memberB, $seat3, 'Pending', $memberB, false);
+
+        // Round #2 awarded to Seat #2 -> fulfilled stays approved, other pending is cancelled
+        $this->schemeService->declareWinner($scheme, $period2, $seat2);
+
+        $this->assertSame('approved', $fulfilledRes->fresh()->status);
+        $this->assertSame('cancelled', $pendingOtherRes->fresh()->status);
+
+        // Round #3: Seat #3 approved, but Seat #4 actually wins Round #3 -> Seat #3 reservation is cancelled
+        $overriddenRes = $this->schemeService->applyPeriodReservation($scheme, $period3, $memberB, $seat3, 'Overridden', $organizer, true);
+        $this->schemeService->declareWinner($scheme, $period3, $seat4);
+
+        $this->assertSame('cancelled', $overriddenRes->fresh()->status);
+        $this->assertStringContainsString('Seat #4', (string) $overriddenRes->fresh()->admin_notes);
+    }
 }

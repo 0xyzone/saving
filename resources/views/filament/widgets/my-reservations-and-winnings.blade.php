@@ -95,6 +95,7 @@
                                     'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' => $reservation->status === 'approved',
                                     'bg-amber-500/10 text-amber-600 dark:text-amber-400' => $reservation->status === 'pending',
                                     'bg-rose-500/10 text-rose-600 dark:text-rose-400' => $reservation->status === 'rejected',
+                                    'bg-slate-500/10 text-slate-600 dark:text-slate-400' => $reservation->status === 'cancelled',
                                 ])>
                                     {{ ucfirst($reservation->status ?? 'pending') }}
                                 </span>

@@ -379,6 +379,9 @@ class SavingsSchemeService
                 'status' => 'completed',
             ]);
 
+            // Cancel obsolete reservations for this winning seat on other rounds and unfulfilled reservations on this round
+            $this->cancelObsoleteReservationsForWinner($scheme, $period, $winningSeat);
+
             // Auto-settle any unpaid installments for the winner's seats in this period
             SchemeInstallment::where('scheme_period_id', $period->id)
                 ->where('user_id', $winningSeat->user_id)
@@ -457,6 +460,77 @@ class SavingsSchemeService
     }
 
     /**
+     * Cancel pending/approved reservations that are no longer valid once a winning seat is declared.
+     */
+    protected function cancelObsoleteReservationsForWinner(
+        SavingsScheme $scheme,
+        SchemePeriod $period,
+        SchemeSeat $winningSeat
+    ): void {
+        $reviewerId = Auth::id();
+        $now = now();
+
+        // 1. Cancel any pending or approved reservations for this winning seat on other rounds
+        SchemePeriodReservation::query()
+            ->where('savings_scheme_id', $scheme->id)
+            ->where('scheme_seat_id', $winningSeat->id)
+            ->where('scheme_period_id', '!=', $period->id)
+            ->whereIn('status', ['pending', 'approved'])
+            ->update([
+                'status' => 'cancelled',
+                'admin_notes' => "Automatically cancelled because Seat #{$winningSeat->seat_number} was declared recipient in Round #{$period->period_number}.",
+                'reviewed_by' => $reviewerId,
+                'reviewed_at' => $now,
+            ]);
+
+        // 2. If the winner has no remaining un-won seats in this scheme, cancel any seat-less reservations on other rounds
+        if ($winningSeat->user_id) {
+            $hasRemainingEligibleSeats = $scheme->seats()
+                ->where('user_id', $winningSeat->user_id)
+                ->whereNull('won_at_period')
+                ->exists();
+
+            if (! $hasRemainingEligibleSeats) {
+                SchemePeriodReservation::query()
+                    ->where('savings_scheme_id', $scheme->id)
+                    ->whereNull('scheme_seat_id')
+                    ->where('user_id', $winningSeat->user_id)
+                    ->where('scheme_period_id', '!=', $period->id)
+                    ->whereIn('status', ['pending', 'approved'])
+                    ->update([
+                        'status' => 'cancelled',
+                        'admin_notes' => "Automatically cancelled because all seats for this member have been disbursed (completed in Round #{$period->period_number}).",
+                        'reviewed_by' => $reviewerId,
+                        'reviewed_at' => $now,
+                    ]);
+            }
+        }
+
+        // 3. Cancel unfulfilled reservations on the declared round itself (pending requests or approved reservations for other seats)
+        SchemePeriodReservation::query()
+            ->where('savings_scheme_id', $scheme->id)
+            ->where('scheme_period_id', $period->id)
+            ->whereIn('status', ['pending', 'approved'])
+            ->where(function ($query) use ($winningSeat): void {
+                $query->where('status', 'pending')
+                    ->orWhere(function ($inner) use ($winningSeat): void {
+                        $inner->whereNotNull('scheme_seat_id')
+                            ->where('scheme_seat_id', '!=', $winningSeat->id);
+                    })
+                    ->orWhere(function ($inner) use ($winningSeat): void {
+                        $inner->whereNull('scheme_seat_id')
+                            ->where('user_id', '!=', $winningSeat->user_id);
+                    });
+            })
+            ->update([
+                'status' => 'cancelled',
+                'admin_notes' => "Automatically cancelled because Round #{$period->period_number} was awarded to Seat #{$winningSeat->seat_number}.",
+                'reviewed_by' => $reviewerId,
+                'reviewed_at' => $now,
+            ]);
+    }
+
+    /**
      * Create a period reservation request or direct reservation.
      */
     public function applyPeriodReservation(
@@ -468,6 +542,10 @@ class SavingsSchemeService
         User $requestedBy,
         bool $directApprove = false
     ): SchemePeriodReservation {
+        if ($seat && $seat->won_at_period !== null) {
+            throw new InvalidArgumentException("Seat #{$seat->seat_number} has already received a disbursement in Round #{$seat->won_at_period}.");
+        }
+
         $reservation = SchemePeriodReservation::create([
             'savings_scheme_id' => $scheme->id,
             'scheme_period_id' => $period->id,
@@ -509,13 +587,18 @@ class SavingsSchemeService
      */
     public function approvePeriodReservation(SchemePeriodReservation $reservation, User $reviewer): void
     {
+        $reservation->loadMissing(['seat', 'user', 'period', 'scheme']);
+
+        if ($reservation->seat && $reservation->seat->won_at_period !== null) {
+            throw new InvalidArgumentException("Seat #{$reservation->seat->seat_number} has already received a disbursement in Round #{$reservation->seat->won_at_period}.");
+        }
+
         $reservation->update([
             'status' => 'approved',
             'reviewed_by' => $reviewer->id,
             'reviewed_at' => now(),
         ]);
 
-        $reservation->loadMissing(['user', 'period', 'scheme']);
         $this->notifyUser(
             recipient: $reservation->user,
             title: 'Round Reservation Approved',
@@ -703,6 +786,7 @@ class SavingsSchemeService
         $approvedReservation = $period->reservations()
             ->where('status', 'approved')
             ->whereNotNull('scheme_seat_id')
+            ->whereHas('seat', fn ($query) => $query->whereNull('won_at_period'))
             ->first();
 
         return $approvedReservation?->seat;
