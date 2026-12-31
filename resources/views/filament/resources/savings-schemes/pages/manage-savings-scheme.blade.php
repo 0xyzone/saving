@@ -804,8 +804,9 @@
                         </div>
                     </div>
 
-                    {{-- Modal Content (Scrollable Body — enables sticky ledger table header flush below modal header) --}}
-                    <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
+                    {{-- Modal Content (Zero-padding scrollport so sticky table header locks flush at top: 0 with zero gap) --}}
+                    <div class="flex-1 min-h-0 overflow-y-auto">
+                        <div class="p-4 sm:p-6 space-y-5">
                         @if ($viewPeriod->is_validated)
                             <div class="sp-metric-emerald p-3.5 rounded-2xl flex items-center justify-between gap-3 text-xs text-emerald-800 dark:text-emerald-300">
                                 <div class="flex items-start gap-2.5">
@@ -1245,6 +1246,7 @@
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
                         </div>
                     </div>
 

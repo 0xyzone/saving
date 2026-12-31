@@ -5,6 +5,13 @@ All notable changes to the **Saving Portal** application will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.3] - 2026-12-31
+
+### Fixed
+- **Round Summary Sticky Ledger Header Gap & Row Bleed-Through**:
+  - Moved `p-4 sm:p-6` padding from the Round Summary modal scroll container (`overflow-y-auto`) onto an inner content wrapper so Chromium pins `thead th` flush at `0px` right beneath the modal header without exposing a 24px gap where scrolled rows peeked above the header.
+  - Switched `.sp-sticky-table thead th` to solid light/dark header surfaces (`#f1f5f9` / `#0c1324`) to prevent underlying row text from bleeding through while scrolling.
+
 ## [1.11.2] - 2026-12-31
 
 ### Improved

@@ -223,17 +223,15 @@
         position: sticky;
         top: 0;
         z-index: 20;
-        background: rgba(244, 247, 251, 0.94);
-        backdrop-filter: blur(16px) saturate(160%);
-        -webkit-backdrop-filter: blur(16px) saturate(160%);
+        background: #f1f5f9;
         border-bottom: 1px solid var(--sp-glass-border-strong);
-        box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.16);
+        box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.16);
     }
 
     .dark .sp-sticky-table thead th {
-        background: rgba(11, 17, 33, 0.95);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.11);
-        box-shadow: 0 6px 18px -8px rgba(2, 6, 23, 0.72);
+        background: #0c1324;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 8px 20px -8px rgba(2, 6, 23, 0.85);
     }
 
     .sp-sticky-table thead th:first-child {
