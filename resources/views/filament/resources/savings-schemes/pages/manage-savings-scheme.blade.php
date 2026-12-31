@@ -168,7 +168,7 @@
             <div class="sp-desktop-only sp-glass-panel overflow-hidden">
                 <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-                    <thead class="bg-slate-900/[0.03] dark:bg-white/[0.03] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-white/10">
+                    <thead class="bg-slate-900/3 dark:bg-white/3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-white/10">
                         <tr>
                             <th class="pl-4 pr-3 py-3.5 whitespace-nowrap">Round</th>
                             <th class="px-3 py-3.5 whitespace-nowrap">Due Date (BS)</th>
@@ -181,10 +181,10 @@
                             <th class="pl-3 pr-4 py-3.5 text-center whitespace-nowrap">Action</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200/60 dark:divide-white/[0.06]">
+                    <tbody class="divide-y divide-slate-200/60 dark:divide-white/6">
                         @foreach ($record->periods as $period)
                             <tr wire:click="openPeriodDetails({{ $period->id }})"
-                                class="cursor-pointer hover:bg-amber-500/[0.04] dark:hover:bg-white/[0.035] transition group {{ $period->period_number === $record->current_period ? 'bg-amber-500/[0.05]' : '' }}">
+                                class="cursor-pointer hover:bg-amber-500/4 dark:hover:bg-white/[0.035] transition group {{ $period->period_number === $record->current_period ? 'bg-amber-500/5' : '' }}">
                                 <td class="pl-4 pr-3 py-3.5 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                                     Round #{{ $period->period_number }}
                                     @if ($period->period_number === 1)
@@ -395,7 +395,7 @@
                             </div>
                         </div>
 
-                        <div class="mt-3.5 pt-2.5 border-t border-slate-200/60 dark:border-white/[0.08] flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <div class="mt-3.5 pt-2.5 border-t border-slate-200/60 dark:border-white/8 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                             <span>Future dues</span>
                             @if ($hasInterest)
                                 <span class="sp-amount-medium text-sm text-amber-600 dark:text-amber-400">+Int · <span class="sp-currency">Rs.</span>{{ number_format($futureDuesTotal) }}</span>
@@ -494,7 +494,7 @@
                             @endif
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2 text-xs pt-2.5 border-t border-slate-200/60 dark:border-white/[0.08]">
+                        <div class="grid grid-cols-2 gap-2 text-xs pt-2.5 border-t border-slate-200/60 dark:border-white/8">
                             <div>
                                 <span class="text-slate-400">Base + Interest</span>
                                 <div class="sp-amount-thin text-sm text-slate-700 dark:text-slate-300 mt-0.5">
@@ -515,7 +515,7 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center justify-between pt-2.5 border-t border-slate-200/60 dark:border-white/[0.08] text-xs">
+                        <div class="flex items-center justify-between pt-2.5 border-t border-slate-200/60 dark:border-white/8 text-xs">
                             <div>
                                 @if ($methods)
                                     <span class="px-2 py-0.5 rounded-lg bg-slate-500/10 border border-slate-500/15 text-slate-700 dark:text-slate-300 font-medium">
@@ -569,7 +569,7 @@
             <div class="sp-glass-panel overflow-hidden">
                 <div class="overflow-x-auto">
                 <table class="w-full text-sm text-left">
-                    <thead class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-900/[0.03] dark:bg-white/[0.03] border-b border-slate-200/70 dark:border-white/10">
+                    <thead class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-900/3 dark:bg-white/3 border-b border-slate-200/70 dark:border-white/10">
                         <tr>
                             <th class="px-4 py-3.5">Member &amp; Seat</th>
                             <th class="px-4 py-3.5">Round</th>
@@ -580,7 +580,7 @@
                             <th class="px-4 py-3.5 text-right">Action</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200/60 dark:divide-white/[0.06]">
+                    <tbody class="divide-y divide-slate-200/60 dark:divide-white/6">
                         @forelse ($schemeSettlementRequests as $req)
                             <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
                                 <td class="px-4 py-3">
@@ -1184,7 +1184,7 @@
                                                     ->map(fn ($m) => str_contains((string) $m, 'Auto-Settled') ? 'Prize Deduction' : $m)
                                                     ->implode(', ');
                                             @endphp
-                                            <tr class="hover:bg-slate-500/[0.04] dark:hover:bg-white/[0.03] transition-colors">
+                                            <tr class="hover:bg-slate-500/4 dark:hover:bg-white/3 transition-colors">
                                                 <td class="pl-4 pr-3 py-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                                                     Seat {{ $seatNumbers }}
                                                 </td>
@@ -1251,7 +1251,7 @@
                     </div>
 
                     {{-- Modal Footer (Pinned) --}}
-                    <div class="shrink-0 px-4 py-3.5 sm:px-6 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-end bg-slate-500/5 dark:bg-white/[0.02]">
+                    <div class="shrink-0 px-4 py-3.5 sm:px-6 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-end bg-slate-500/5 dark:bg-white/2">
                         <button type="button" wire:click="closePeriodDetails"
                             class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-500/15 hover:bg-slate-500/25 text-slate-700 dark:text-slate-200 border border-slate-500/20 transition cursor-pointer">
                             Close Summary

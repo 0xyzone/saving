@@ -80,7 +80,7 @@
         @else
             <div class="sp-glass-surface overflow-x-auto rounded-2xl">
                 <table class="w-full divide-y divide-slate-200/70 text-left text-sm dark:divide-white/10">
-                    <thead class="bg-slate-500/5 text-[11px] font-semibold tracking-wider uppercase text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
+                    <thead class="bg-slate-500/5 text-[11px] font-semibold tracking-wider uppercase text-slate-500 dark:bg-white/3 dark:text-slate-400">
                         <tr>
                             <th class="px-4 py-3 whitespace-nowrap">Period</th>
                             <th class="px-4 py-3 whitespace-nowrap">Due Date (BS)</th>
@@ -89,9 +89,9 @@
                             <th class="px-4 py-3 whitespace-nowrap">Paid On</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200/60 dark:divide-white/[0.06]">
+                    <tbody class="divide-y divide-slate-200/60 dark:divide-white/6">
                         @foreach ($installments as $inst)
-                            <tr class="hover:bg-slate-500/[0.04] dark:hover:bg-white/[0.03] transition-colors">
+                            <tr class="hover:bg-slate-500/4 dark:hover:bg-white/3 transition-colors">
                                 <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                                     Period #{{ $inst->period?->period_number ?? '-' }}
                                 </td>
@@ -144,7 +144,7 @@
             <h4 class="mb-3 sp-display-title text-lg text-slate-900 dark:text-white">Settlement Applications</h4>
             <div class="sp-glass-surface overflow-x-auto rounded-2xl">
                 <table class="w-full divide-y divide-slate-200/70 text-left text-sm dark:divide-white/10">
-                    <thead class="bg-slate-500/5 text-[11px] font-semibold tracking-wider uppercase text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
+                    <thead class="bg-slate-500/5 text-[11px] font-semibold tracking-wider uppercase text-slate-500 dark:bg-white/3 dark:text-slate-400">
                         <tr>
                             <th class="px-4 py-3 whitespace-nowrap">Round</th>
                             <th class="px-4 py-3 whitespace-nowrap">Payment Date (BS)</th>
@@ -153,9 +153,9 @@
                             <th class="px-4 py-3 whitespace-nowrap">Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200/60 dark:divide-white/[0.06]">
+                    <tbody class="divide-y divide-slate-200/60 dark:divide-white/6">
                         @foreach ($seat->settlementRequests->sortByDesc('id') as $req)
-                            <tr class="hover:bg-slate-500/[0.04] dark:hover:bg-white/[0.03] transition-colors">
+                            <tr class="hover:bg-slate-500/4 dark:hover:bg-white/3 transition-colors">
                                 <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                                     Round #{{ $req->period?->period_number ?? '-' }}
                                 </td>
