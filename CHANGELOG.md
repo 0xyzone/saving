@@ -5,6 +5,12 @@ All notable changes to the **Saving Portal** application will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.2] - 2026-12-31
+
+### Improved
+- **Sticky Installments Ledger Table Header in Round Summary Modal**:
+  - Restructured the Round Summary modal into a pinned header, dedicated scrollable body (`flex-1 min-h-0 overflow-y-auto`), and pinned footer, and styled the Member Installments Ledger desktop table with frosted glass sticky column headers (`.sp-glass-table-wrap` + `.sp-sticky-table`) that stay locked flush beneath the modal header while scrolling through seats.
+
 ## [1.11.1] - 2026-12-30
 
 ### Fixed

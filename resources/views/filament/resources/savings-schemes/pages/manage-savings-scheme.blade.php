@@ -733,9 +733,9 @@
         @endphp
         @if ($viewPeriod)
             <div wire:click.self="closePeriodDetails" class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-slate-950/75 backdrop-blur-md">
-                <div class="sp-glass-modal rounded-3xl max-w-6xl w-full max-h-[92dvh] overflow-y-auto flex flex-col">
-                    {{-- Modal Header --}}
-                    <div class="sp-round-header sp-glass-modal-header flex items-center justify-between px-4 py-4 sm:px-6 sm:py-5 sticky top-0 z-10">
+                <div class="sp-glass-modal rounded-3xl max-w-6xl w-full max-h-[92dvh] flex flex-col overflow-hidden">
+                    {{-- Modal Header (Pinned) --}}
+                    <div class="sp-round-header sp-glass-modal-header shrink-0 flex items-center justify-between px-4 py-4 sm:px-6 sm:py-5 z-30">
                         <div class="flex items-start justify-between gap-3 w-full sm:w-auto min-w-0">
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2.5 flex-wrap">
@@ -804,8 +804,8 @@
                         </div>
                     </div>
 
-                    {{-- Modal Content --}}
-                    <div class="p-4 sm:p-6 space-y-5">
+                    {{-- Modal Content (Scrollable Body — enables sticky ledger table header flush below modal header) --}}
+                    <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
                         @if ($viewPeriod->is_validated)
                             <div class="sp-metric-emerald p-3.5 rounded-2xl flex items-center justify-between gap-3 text-xs text-emerald-800 dark:text-emerald-300">
                                 <div class="flex items-start gap-2.5">
@@ -1147,10 +1147,10 @@
                                 @endforelse
                             </div>
 
-                            {{-- Desktop Ledger Table inside Modal 1 (Zero Horizontal Clipping) --}}
-                            <div class="sp-desktop-only overflow-x-auto sp-glass-surface rounded-2xl">
-                                <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-                                    <thead class="bg-slate-500/5 dark:bg-white/[0.03] text-[11px] font-semibold tracking-wider uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-white/10">
+                            {{-- Desktop Ledger Table inside Modal 1 (Sticky Header + Zero Horizontal Clipping) --}}
+                            <div class="sp-desktop-only sp-glass-table-wrap">
+                                <table class="sp-sticky-table w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                                    <thead class="text-[11px] font-semibold tracking-wider uppercase text-slate-500 dark:text-slate-400">
                                         <tr>
                                             <th class="pl-4 pr-3 py-3 whitespace-nowrap">Seat</th>
                                             <th class="px-3 py-3 whitespace-nowrap">Member</th>
@@ -1162,7 +1162,7 @@
                                             <th class="pl-3 pr-4 py-3 text-right whitespace-nowrap">Action</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-slate-200/60 dark:divide-white/[0.06]">
+                                    <tbody>
                                         @forelse ($viewGroupedInstallments as $userId => $userInsts)
                                             @php
                                                 $firstInst = $userInsts->first();
@@ -1248,8 +1248,8 @@
                         </div>
                     </div>
 
-                    {{-- Modal Footer --}}
-                    <div class="px-4 py-3.5 sm:px-6 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-end bg-slate-500/5 dark:bg-white/[0.02]">
+                    {{-- Modal Footer (Pinned) --}}
+                    <div class="shrink-0 px-4 py-3.5 sm:px-6 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-end bg-slate-500/5 dark:bg-white/[0.02]">
                         <button type="button" wire:click="closePeriodDetails"
                             class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-500/15 hover:bg-slate-500/25 text-slate-700 dark:text-slate-200 border border-slate-500/20 transition cursor-pointer">
                             Close Summary
